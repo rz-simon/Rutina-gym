@@ -1,0 +1,1775 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PF & Boulder" />
+  <meta name="theme-color" content="#09090b" />
+  <!-- Ícono personalizado para pantalla de inicio de iPhone (subir imagen como icon.png en GitHub) -->
+  <link id="appleTouchIcon" rel="apple-touch-icon" sizes="180x180" href="icon.png" />
+  <link id="faviconIcon" rel="icon" type="image/png" href="icon.png" />
+  <title>PF & Boulder — Plan de Entrenamiento</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tone.js para alerta sonora limpia del temporizador sin archivos externos -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            ios: {
+              bg: '#09090b',
+              card: '#141417',
+              elevated: '#1e1e24',
+              border: '#27272f',
+              purple: '#a855f7',
+              yellow: '#facc15',
+              emerald: '#10b981',
+              amber: '#f59e0b',
+              rose: '#f43f5e',
+              sky: '#38bdf8'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Ajustes nativos estilo iOS y zonas seguras (Notch / Dynamic Island / Home Bar) */
+    :root {
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #09090b;
+      color: #f4f4f5;
+      padding-top: var(--sat);
+      padding-bottom: calc(96px + var(--sab));
+      overscroll-behavior-y: none;
+    }
+
+    /* Ocultar barra de scroll horizontal en selector de días */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Transiciones suaves de tarjetas y modales */
+    .sheet-enter {
+      animation: slideUp 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes slideUp {
+      from {
+        transform: translateY(100%);
+        opacity: 0.5;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    /* Estilo táctil tipo botón iOS */
+    .ios-tap:active {
+      transform: scale(0.97);
+      transition: transform 0.08s ease;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-purple-500/30">
+
+  <!-- Header Sticky con efecto vidrio esmerilado iOS -->
+  <header class="sticky top-0 z-30 bg-zinc-950/85 backdrop-blur-xl border-b border-zinc-800/80">
+    <div class="max-w-lg mx-auto px-4 pt-3 pb-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold tracking-wide uppercase bg-purple-500/20 text-purple-300 border border-purple-500/30">
+              Planet Fitness + Boulder
+            </span>
+            <span id="todayBadge" class="hidden inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300">
+              Hoy
+            </span>
+          </div>
+          <h1 class="text-xl font-extrabold tracking-tight text-white mt-1">
+            Mi Rutina Semanal
+          </h1>
+        </div>
+
+        <!-- Botones rápidos de cabecera: Guía iPhone y Reiniciar -->
+        <div class="flex items-center gap-1.5">
+          <button
+            onclick="openInstallModal()"
+            aria-label="Instalar en iPhone"
+            class="ios-tap flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-semibold text-zinc-200"
+          >
+            <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <span>iPhone</span>
+          </button>
+
+          <button
+            onclick="openResetModal()"
+            aria-label="Opciones de reinicio"
+            class="ios-tap p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-400 hover:text-white"
+            title="Reiniciar progreso"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Selector horizontal de días de la semana -->
+      <nav id="daySelector" class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-3 pb-1" aria-label="Días de la semana">
+        <!-- Renderizado dinámico por JS -->
+      </nav>
+    </div>
+  </header>
+
+  <!-- Contenido Principal -->
+  <main class="max-w-lg mx-auto px-4 pt-4 space-y-4">
+
+    <!-- Tarjeta Resumen del Día Activo -->
+    <section id="dayHeaderCard" class="rounded-2xl bg-zinc-900/90 border border-zinc-800/90 p-4 shadow-lg">
+      <!-- Renderizado dinámico por JS -->
+    </section>
+
+    <!-- Lista de Ejercicios del Día -->
+    <section id="exerciseList" class="space-y-3.5" aria-live="polite">
+      <!-- Renderizado dinámico por JS -->
+    </section>
+
+  </main>
+
+  <!-- Barra Flotante Inferior: Temporizador de Descanso Rápido -->
+  <div
+    class="fixed bottom-0 inset-x-0 z-30 bg-zinc-950/90 backdrop-blur-xl border-t border-zinc-800/90"
+    style="padding-bottom: max(12px, var(--sab));"
+  >
+    <div class="max-w-lg mx-auto px-4 pt-2.5 flex items-center justify-between gap-2">
+      <!-- Estado del cronómetro -->
+      <div class="flex items-center gap-2.5">
+        <div id="timerIndicator" class="w-2.5 h-2.5 rounded-full bg-zinc-600"></div>
+        <div>
+          <p class="text-[10px] uppercase tracking-wider font-semibold text-zinc-400 leading-none">
+            Descanso
+          </p>
+          <p id="timerDisplay" class="text-xl font-extrabold tabular-nums text-white leading-tight mt-0.5">
+            01:30
+          </p>
+        </div>
+      </div>
+
+      <!-- Controles rápidos con una mano -->
+      <div class="flex items-center gap-1.5">
+        <button onclick="startTimer(60)" class="ios-tap px-2.5 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-bold text-zinc-200 hover:border-purple-500/50">
+          60s
+        </button>
+        <button onclick="startTimer(90)" class="ios-tap px-2.5 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-bold text-zinc-200 hover:border-purple-500/50">
+          90s
+        </button>
+        <button onclick="startTimer(120)" class="ios-tap px-2.5 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-bold text-zinc-200 hover:border-purple-500/50">
+          2m
+        </button>
+        <button onclick="addTimerSeconds(15)" class="ios-tap px-2.5 py-2 rounded-xl bg-zinc-800/90 text-xs font-bold text-purple-300" title="Sumar 15 segundos">
+          +15s
+        </button>
+        <button id="timerToggleBtn" onclick="toggleTimer()" class="ios-tap px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-xs font-bold text-white shadow-md shadow-purple-950/50">
+          Iniciar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal / Bottom Sheet para Cambiar Ejercicio (Sustitutos) -->
+  <div id="swapModal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true">
+    <div onclick="closeSwapModal()" class="fixed inset-0 bg-black/75 backdrop-blur-sm"></div>
+    <div class="fixed bottom-0 inset-x-0 z-10 max-w-lg mx-auto bg-zinc-900 border-t border-zinc-800 rounded-t-3xl p-5 sheet-enter" style="padding-bottom: max(24px, var(--sab));">
+      <div class="w-10 h-1.5 bg-zinc-700 rounded-full mx-auto mb-4"></div>
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-purple-400">Alternativas en Planet Fitness</span>
+          <h2 id="swapModalTitle" class="text-lg font-extrabold text-white mt-0.5">Cambiar ejercicio</h2>
+        </div>
+        <button onclick="closeSwapModal()" class="ios-tap p-2 rounded-full bg-zinc-800 text-zinc-400 hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <p class="text-xs text-zinc-400 mb-3">
+        Elige la opción que esté libre en el gimnasio o con la que sientas mejor estímulo sin afectar tu recuperación:
+      </p>
+      <div id="swapOptionsList" class="space-y-2.5 max-h-[60vh] overflow-y-auto pr-0.5">
+        <!-- Opciones generadas por JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Guía para Instalar en iPhone (Pantalla de Inicio) -->
+  <div id="installModal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true">
+    <div onclick="closeInstallModal()" class="fixed inset-0 bg-black/75 backdrop-blur-sm"></div>
+    <div class="fixed bottom-0 inset-x-0 z-10 max-w-lg mx-auto bg-zinc-900 border-t border-zinc-800 rounded-t-3xl p-5 sheet-enter" style="padding-bottom: max(24px, var(--sab));">
+      <div class="w-10 h-1.5 bg-zinc-700 rounded-full mx-auto mb-4"></div>
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-lg font-extrabold text-white">Usar como App en tu iPhone</h2>
+        <button onclick="closeInstallModal()" class="ios-tap p-2 rounded-full bg-zinc-800 text-zinc-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <ol class="space-y-3 text-sm text-zinc-300">
+        <li class="flex items-start gap-3 bg-zinc-950/70 p-3 rounded-2xl border border-zinc-800/80">
+          <span class="w-6 h-6 rounded-full bg-purple-600 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+          <span>Abre esta página en <strong>Safari</strong> en tu iPhone.</span>
+        </li>
+        <li class="flex items-start gap-3 bg-zinc-950/70 p-3 rounded-2xl border border-zinc-800/80">
+          <span class="w-6 h-6 rounded-full bg-purple-600 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
+          <span>Toca el botón <strong>Compartir</strong> (el cuadrado con la flecha hacia arriba en la barra inferior).</span>
+        </li>
+        <li class="flex items-start gap-3 bg-zinc-950/70 p-3 rounded-2xl border border-zinc-800/80">
+          <span class="w-6 h-6 rounded-full bg-purple-600 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
+          <span>Desliza hacia abajo y selecciona <strong>"Agregar a inicio"</strong>. Tus pesos y series quedarán guardados automáticamente.</span>
+        </li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- Modal Reiniciar Progreso -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true">
+    <div onclick="closeResetModal()" class="fixed inset-0 bg-black/75 backdrop-blur-sm"></div>
+    <div class="fixed bottom-0 inset-x-0 z-10 max-w-lg mx-auto bg-zinc-900 border-t border-zinc-800 rounded-t-3xl p-5 sheet-enter" style="padding-bottom: max(24px, var(--sab));">
+      <div class="w-10 h-1.5 bg-zinc-700 rounded-full mx-auto mb-4"></div>
+      <h2 class="text-lg font-extrabold text-white mb-1">Reiniciar marcas</h2>
+      <p class="text-xs text-zinc-400 mb-4">
+        Desmarca los sets completados para iniciar una nueva sesión o una nueva semana. Los pesos anotados se conservan como referencia.
+      </p>
+      <div class="space-y-2.5">
+        <button onclick="resetCurrentDayChecks()" class="ios-tap w-full py-3.5 px-4 rounded-2xl bg-zinc-800 hover:bg-zinc-700 text-sm font-bold text-white text-left flex items-center justify-between">
+          <span>Reiniciar solo este día</span>
+          <span class="text-xs text-zinc-400">Desmarcar checks</span>
+        </button>
+        <button onclick="resetAllWeekChecks()" class="ios-tap w-full py-3.5 px-4 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-sm font-bold text-rose-300 text-left flex items-center justify-between">
+          <span>Reiniciar toda la semana</span>
+          <span class="text-xs text-rose-400">Nueva semana</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de confirmación suave -->
+  <div id="toast" class="fixed top-20 inset-x-0 z-50 flex justify-center pointer-events-none opacity-0 transition-opacity duration-200 px-4">
+    <div id="toastMsg" class="bg-zinc-800/95 backdrop-blur-md text-white text-xs font-semibold px-4 py-2.5 rounded-full border border-zinc-700 shadow-xl">
+      Listo
+    </div>
+  </div>
+
+  <script>
+    /**
+     * BASE DE DATOS DEL PLAN DE ENTRENAMIENTO (PLANET FITNESS + BOULDER)
+     * Cada ejercicio incluye el principal + 2 opciones equivalentes listas para intercambiar.
+     */
+    const WORKOUT_PLAN = [
+      {
+        id: 'lunes',
+        shortName: 'Lun',
+        fullName: 'Lunes',
+        jsDayIndex: 1,
+        title: 'Pecho, Hombro y Tríceps',
+        intensity: 'Suave / Moderada',
+        intensityColor: 'emerald',
+        rpeNote: 'Deja 2–3 repeticiones en reserva. Reactivación tras escalar el domingo.',
+        exercises: [
+          {
+            id: 'lun_1',
+            sets: 3,
+            reps: '10–12 reps',
+            restSec: 75,
+            isTimeBased: false,
+            options: [
+              {
+                name: 'Press de pecho en máquina sentada',
+                tag: 'Principal • Máquina',
+                tip: 'Espalda bien apoyada, baja controlado en 2 seg y empuja sin bloquear codos.'
+              },
+              {
+                name: 'Press plano con mancuernas',
+                tag: 'Sustituto 1 • Peso libre',
+                tip: 'Codos a 45° respecto al torso para proteger el hombro tras escalar.'
+              },
+              {
+                name: 'Press plano en máquina Smith',
+                tag: 'Sustituto 2 • Smith',
+                tip: 'Alinea la barra a la mitad del pecho y mantén trayectoria estable.'
+              }
+            ]
+          },
+          {
+            id: 'lun_2',
+            sets: 3,
+            reps: '10–12 reps',
+            restSec: 75,
+            isTimeBased: false,
+            options: [
+              {
+                name: 'Press inclinado con mancuernas o Smith',
+                tag: 'Principal • Banco 30°',
+                tip: 'Enfocado en pecho superior sin fatigar en exceso el deltoide frontal.'
+              },
+              {
+                name: 'Press inclinado en máquina convergente',
+                tag: 'Sustituto 1 • Máquina',
+                tip: 'Ajusta el asiento para que los agarres queden a la altura de la clavícula.'
+              },
+              {
+                name: 'Flexiones inclinadas controladas',
+                tag: 'Sustituto 2 • Peso corporal',
+                tip: 'Manos apoyadas en banco o barra Smith; abdomen firme todo el recorrido.'
+              }
+            ]
+          },
+          {
+            id: 'lun_3',
+            sets: 3,
+            reps: '10–12 reps',
+            restSec: 75,
+            isTimeBased: false,
+            options: [
+              {
+                name: 'Press de hombros en máquina',
+                tag: 'Principal • Máquina',
+                tip: 'Usa el agarre neutro si sientes tensión en hombros después del muro.'
+              },
+              {
+                name: 'Press militar sentado con mancuernas',
+                tag: 'Sustituto 1 • Mancuernas',
+                tip: 'Respaldo casi vertical (80°), sube controlado sin arquear la lumbar.'
+              },
+              {
+                name: 'Press de hombros en máquina Smith',
+                tag: 'Sustituto 2 • Smith',
+                tip: 'Baja la barra hasta la altura de la barbilla y empuja fluido.'
+              }
+            ]
+          },
+          {
+            id: 'lun_4',
+            sets: 3,
+            reps: '12–15 reps',
+            restSec: 60,
+            isTimeBased: false,
+            options: [
+              {
+                name: 'Elevaciones laterales con mancuernas',
+                tag: 'Principal • Mancuernas',
+                tip: 'Sube hasta la altura del hombro liderando con los codos, sin balancearte.'
+              },
+              {
+                name: 'Elevaciones laterales en máquina',
+                tag: 'Sustituto 1 • Máquina',
+                tip: 'Mantén tensión constante en todo el rango y baja despacio.'
+              },
+              {
+                name: 'Elevaciones laterales en polea baja',
+                tag: 'Sustituto 2 • Polea',
+                tip: 'Polea abajo a un brazo; da un paso lateral para mantener tensión desde el inicio.'
+              }
+            ]
+          },
+          {
+            id: 'lun_5',
+            sets: 3,
+            reps: '12–15 reps',
+            restSec: 60,
+            isTimeBased: false,
+            options: [
+              {
+                name: 'Extensión de tríceps en polea con cuerda',
+                tag: 'Principal • Polea',
+                tip: 'Codos pegados a las costillas; abre la cuerda abajo apretando el tríceps.'
+              },
+              {
+                name: 'Extensión de tríceps en polea con barra V',
+                tag: 'Sustituto 1 • Polea',
+                tip: 'Permite mover carga estable sin cargar la muñeca ni el agarre.'
+              },
+              {
+                name: 'Fondos asistidos en máquina',
+                tag: 'Sustituto 2 • Máquina',
+                tip: 'Torso erguido para enfocar tríceps y con buena asistencia para no ir al fallo.'
+              }
+            ]
+          },
+          {
+            id: 'lun_6',
+            sets: 1,
+            reps: '12–15 min',
+            restSec: 60,
+            isTimeBased: true,
+            options: [
+              {
+                name: 'Cardio suave: Caminata inclinada o elíptica',
+                tag: 'Principal • Cardio Z2',
+                tip: 'Ritmo constante donde puedas hablar sin ahogarte; favorece recuperación.'
+              },
+              {
+                name: 'Bicicleta estática ritmo suave',
+                tag: 'Sustituto 1 • Bajo impacto',
+                tip: 'Cadencia cómoda (70–80 rpm) para soltar piernas y sumar gasto calórico.'
+              },
+              {
+                name: 'Remo ergómetro ritmo muy suave',
+                tag: 'Sustituto 2 • Fluido',
+                tip: 'Solo si tus antebrazos están descansados; agarre relajado sin apretar.'
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'martes',
+        shortName: 'Mar',
+        fullName: 'Martes',
+        jsDayIndex: 2,
+        title: 'Piernas Completas',
+        intensity: 'Duro',
+        intensityColor: 'rose',
+        rpeNote: 'Día de mayor demanda energética. Trabaja cerca del fallo técnico (1–2 reps en reserva).',
+        exercises: [
+          {
+            id: 'mar_1',
+            sets: 4,
+            reps: '8–12 reps',
+            restSec: 120,
+            isTimeBased: false,
+            options: [
+              {
+                name: 'Prensa de piernas (Leg Press)',
+                tag: 'Principal • Máquina',
+                tip: 'Pies al ancho de hombros, baja profundo sin despegar el glúteo del asiento.'
+              },
+              {
+                name: 'Sentadilla Hack o en máquina Smith',
+                tag: 'Sustituto 1 • Guiada',
+                tip: 'Pies ligeramente adelantados para bajar vertical con máxima estabilidad.'
+              },
+              {
+                name: 'Zancadas estáticas con mancuernas',
+                tag: 'Sustituto 2 • Unilateral',
+                tip: 'Paso largo y controlado; excelente gasto calórico y estabilidad para escalar.'
+              }
+            ]
+          },
+          {
+            id: 'mar_2',
+            sets: 4,
+            reps: '10–12 reps',
+            restSec: 90,
+            isTimeBased: false,
+            options: [
+              {
+                name: 'Curl femoral acostado o sentado en máquina',
+                tag: 'Principal • Máquina',
+                tip: 'Pausa 1 seg en la contracción máxima y controla el regreso en 3 seg.'
+              },
+              {
+                name: 'Peso muerto rumano con mancuernas',
+                tag: 'Sustituto 1 • Mancuernas',
+                tip: 'Cadera hacia atrás con rodillas semi-flexionadas hasta sentir estiramiento femoral.'
+              },
+              {
+                name: 'Curl femoral alterno de pie en máquina',
+                tag: 'Sustituto 2 • Unilateral',
+                tip: 'Corrige desbalances pierna por pierna manteniendo la cadera pegada al apoyo.'
+              }
+            ]
+          },
+          {
+            id: 'mar_3',
+            sets: 3,
+            reps: '8–10 reps',
+            restSec: 120,
+            isTimeBased: false,
+            options: [
+              {
+                name: 'Sentadilla en máquina Smith o búlgara',
+                tag: 'Principal • Fuerza',
+                tip: 'Baja controlado y sube explosivo; si haces búlgara, cuenta 8–10 por pierna.'
+              },
+              {
+                name: 'Sentadilla Goblet con mancuerna pesada',
+                tag: 'Sustituto 1 • Mancuerna',
+                tip: 'Mancuerna pegada al pecho, torso erguido y profundidad completa.'
+              },
+              {
+                name: 'Prensa de piernas con pies altos',
+                tag: 'Sustituto 2 • Máquina',
+                tip: 'Coloca los pies más arriba en la plataforma para enfocar glúteo y femoral.'
+              }
+            ]
+          },
+          {
+            id: 'mar_4',
+            sets: 3,
+            reps: '12–15 reps',
+            restSec: 75,
+            isTimeBased: false,
+            options: [
+              {
+                name: 'Extensión de cuádriceps en máquina',
+                tag: 'Principal • Aislamiento',
+                tip: 'Sube completo, aprieta arriba 1 seg y baja sin soltar la tensión de golpe.'
+              },
+              {
+                name: 'Step-ups (subidas al cajón/banco) con mancuernas',
+                tag: 'Sustituto 1 • Funcional',
+                tip: 'Sube empujando con el talón de la pierna de arriba sin impulsarte con la de abajo.'
+              },
+              {
+                name: 'Sentadilla en Smith con pies juntos',
+                tag: 'Sustituto 2 • Cuádriceps',
+                tip: 'Enfoca el trabajo en la cara frontal del muslo con rango cómodo.'
+              }
+            ]
+          },
+          {
+            id: 'mar_5',
+            sets: 3,
+            reps: '12–15 reps',
+            restSec: 60,
+            isTimeBased: false,
+            options: [
+              {
+                name: 'Abducción / aducción de cadera en máquina',
+                tag: 'Principal • Máquina',
+                tip: 'Ideal para fortalecer cadera y mejorar apertura en apoyos altos de boulder.'
+              },
+              {
+                name: 'Puente de glúteo con mancuerna en banco',
+                tag: 'Sustituto 1 • Glúteo',
+                tip: 'Barbilla al pecho, empuja con talones y aprieta glúteos arriba 2 seg.'
+              },
+              {
+                name: 'Caminata lateral con banda elástica',
+                tag: 'Sustituto 2 • Estabilidad',
+                tip: 'Mantén semi-sentadilla constante dando pasos laterales amplios.'
+              }
+            ]
+          },
+          {
+            id: 'mar_6',
+            sets: 4,
+            reps: '12–15 reps',
+            restSec: 60,
+            isTimeBased: false,
+            options: [
+              {
+                name: 'Elevación de talones (pantorrillas) en máquina o prensa',
+                tag: 'Principal • Pantorrilla',
+                tip: 'Baja el talón todo lo posible para estirar y sube al máximo de puntillas.'
+              },
+              {
+                name: 'Elevación de talones de pie en máquina Smith',
+                tag: 'Sustituto 1 • Smith',
+                tip: 'Usa un disco o escalón bajo los metatarsos para ganar rango completo.'
+              },
+              {
+                name: 'Elevación de talones a una pierna con mancuerna',
+                tag: 'Sustituto 2 • Unilateral',
+                tip: 'Apóyate ligeramente con una mano para equilibrarte; clave para regletas de pie.'
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'miercoles',
+        shortName: 'Mié',
+        fullName: 'Miércoles',
+        jsDayIndex: 3,
+        title: 'Cardio + Core / Lumbar',
+        intensity: 'Duro Metabólico',
+        intensityColor: 'amber',
+        rpeNote: 'Cero fatiga en brazos, hombros o agarre para llegar fresco al boulder del jueves.',
+        exercises: [
+          {
+            id: 'mie_1',
+            sets: 1,
+            reps: '25–30 min',
+            restSec: 60,
+            isTimeBased: true,
+            options: [
+              {
+                name: 'Cardio principal: Cinta inclinada 8–12% paso rápido',
+                tag: 'Principal • Quema grasa',
+                tip: 'Velocidad 5.5–6.2 km/h sin agarrarte de las barandas para maximizar gasto calórico.'
+              },
+              {
+                name: 'Elíptica intervalos (2 min moderado / 1 min intenso)',
+                tag: 'Sustituto 1 • 25 min',
+                tip: 'Sin impacto articular; usa las piernas con fuerza sin tirar fuerte con los brazos.'
+              },
+              {
+                name: 'Bicicleta estática intervalos (25 min)',
+                tag: 'Sustituto 2 • 25 min',
+                tip: 'Alterna 90 seg ritmo medio con 30 seg resistencia alta manteniendo 90+ rpm.'
+              }
+            ]
+          },
+          {
+            id: 'mie_2',
+            sets: 3,
+            reps: '12–15 reps',
+            restSec: 60,
+            isTimeBased: false,
+            options: [
+              {
+                name: 'Extensión lumbar en banco romano ("Superman")',
+                tag: 'Principal • Cadena posterior',
+                tip: 'Sube hasta alinear el torso con las piernas sin hiperextender el cuello.'
+              },
+              {
+                name: 'Superman alterno en colchoneta (suelo)',
+                tag: 'Sustituto 1 • Peso corporal',
+                tip: 'Eleva brazo y pierna contraria sosteniendo 2 seg arriba; ideal si el banco está ocupado.'
+              },
+              {
+                name: 'Buenos días en máquina Smith (carga ligera)',
+                tag: 'Sustituto 2 • Smith',
+                tip: 'Empuja la cadera atrás manteniendo espalda neutra y abdomen activo.'
+              }
+            ]
+          },
+          {
+            id: 'mie_3',
+            sets: 3,
+            reps: '40–60 seg',
+            restSec: 60,
+            isTimeBased: true,
+            options: [
+              {
+                name: 'Plancha abdominal',
+                tag: 'Principal • Core isométrico',
+                tip: 'Aprieta glúteos y abdomen llevando el ombligo adentro; vital para desplomes en boulder.'
+              },
+              {
+                name: 'Dead bug (bicho muerto) controlado',
+                tag: 'Sustituto 1 • Anti-extensión',
+                tip: 'Lumbar siempre pegada al suelo mientras extiendes brazo y pierna contrarios.'
+              },
+              {
+                name: 'Plancha con toque de hombros lento',
+                tag: 'Sustituto 2 • Anti-rotación',
+                tip: 'Evita que la cadera se balancee de lado a lado al levantar cada mano.'
+              }
+            ]
+          },
+          {
+            id: 'mie_4',
+            sets: 4,
+            reps: '12–15 reps',
+            restSec: 60,
+            isTimeBased: false,
+            options: [
+              {
+                name: 'Crunch en máquina o elevación de piernas',
+                tag: 'Principal • Abdomen',
+                tip: 'Enrolla el torso exhalando todo el aire en la contracción, sin tirar del cuello.'
+              },
+              {
+                name: 'Crunch en polea alta de rodillas',
+                tag: 'Sustituto 1 • Polea',
+                tip: 'Sujeta la cuerda junto a la cabeza y flexiona la columna llevando codos hacia muslos.'
+              },
+              {
+                name: 'Elevación de rodillas en silla romana (apoyo de codos)',
+                tag: 'Sustituto 2 • Sin agarre',
+                tip: 'Apoya antebrazos para no usar fuerza de manos/agarre antes del jueves.'
+              }
+            ]
+          },
+          {
+            id: 'mie_5',
+            sets: 1,
+            reps: '8–10 min',
+            restSec: 60,
+            isTimeBased: true,
+            options: [
+              {
+                name: 'Remate opcional: Cuerda de saltar ritmo suave-moderado',
+                tag: 'Principal • Metabólico',
+                tip: 'Saltos bajos y ágiles; detente si sientes cualquier carga en antebrazos.'
+              },
+              {
+                name: 'Caminata inclinada de enfriamiento',
+                tag: 'Sustituto 1 • Descarga',
+                tip: 'Inclinación 5–6% a ritmo cómodo para bajar pulsaciones gradualmente.'
+              },
+              {
+                name: 'Elíptica suave de enfriamiento',
+                tag: 'Sustituto 2 • Suave',
+                tip: 'Resistencia baja para soltar piernas y cerrar el gasto del día.'
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'jueves',
+        shortName: 'Jue',
+        fullName: 'Jueves',
+        jsDayIndex: 4,
+        title: 'Escalada Boulder',
+        intensity: 'Muro • Bloques',
+        intensityColor: 'purple',
+        rpeNote: 'Llegas con tren superior descansado. Prioriza técnica limpia y descanso entre pegues.',
+        exercises: [
+          {
+            id: 'jue_1',
+            sets: 1,
+            reps: '15–20 min',
+            restSec: 60,
+            isTimeBased: true,
+            options: [
+              {
+                name: 'Calentamiento articular + bloques fáciles (V0–V2)',
+                tag: 'Principal • Activación',
+                tip: 'Movilidad de hombros, cadera y muñecas antes de subir; escala fluido sin apretar de más.'
+              },
+              {
+                name: 'Traverses suaves en muro bajo',
+                tag: 'Sustituto 1 • Flujo',
+                tip: 'Desplazamientos laterales continuos enfocando precisión de pies y respiración.'
+              },
+              {
+                name: 'Movilidad con banda + pirámide suave V0–V1',
+                tag: 'Sustituto 2 • Movilidad',
+                tip: 'Ideal si sientes algo de rigidez en caderas o escápulas al llegar al muro.'
+              }
+            ]
+          },
+          {
+            id: 'jue_2',
+            sets: 1,
+            reps: '45–60 min',
+            restSec: 120,
+            isTimeBased: true,
+            options: [
+              {
+                name: 'Sesión principal de Boulder (bloques V3–V5)',
+                tag: 'Principal • Potencia/Técnica',
+                tip: 'Descansa 2–3 min entre intentos duros para mantener calidad y alto gasto.'
+              },
+              {
+                name: 'Pirámide de bloques (V2 → V3 → V4 → V3 → V2)',
+                tag: 'Sustituto 1 • Volumen',
+                tip: 'Gran volumen controlado que eleva el ritmo cardíaco y quema muchas calorías.'
+              },
+              {
+                name: 'Trabajo técnico de pies silenciosos y equilibrio',
+                tag: 'Sustituto 2 • Técnica',
+                tip: 'Coloca cada pie sin hacer ruido ni reajustar; mejora eficiencia en placas y desplomes.'
+              }
+            ]
+          },
+          {
+            id: 'jue_3',
+            sets: 1,
+            reps: '10 min',
+            restSec: 60,
+            isTimeBased: true,
+            options: [
+              {
+                name: 'Enfriamiento y estiramiento de antebrazos/hombros',
+                tag: 'Principal • Recuperación',
+                tip: 'Estira flexores y extensores de antebrazo + apertura pectoral suave.'
+              },
+              {
+                name: 'Movilidad torácica y apertura de cadera en colchoneta',
+                tag: 'Sustituto 1 • Descarga',
+                tip: 'Respiraciones profundas para acelerar la recuperación para el viernes/sábado.'
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'viernes',
+        shortName: 'Vie/Sáb',
+        fullName: 'Viernes (o Sábado)',
+        jsDayIndex: 5,
+        title: 'Empuje Superior + Cadena Posterior',
+        intensity: 'Duro',
+        intensityColor: 'rose',
+        rpeNote: 'Segundo estímulo fuerte de musculación + metabólico. Cero espalda ni bíceps.',
+        exercises: [
+          {
+            id: 'vie_1',
+            sets: 4,
+            reps: '8–12 reps',
+            restSec: 90,
+            isTimeBased: false,
+            options: [
+              {
+                name: 'Press inclinado en máquina',
+                tag: 'Principal • Pecho superior',
+                tip: 'Escápulas retraídas contra el respaldo; empuja fuerte y baja en 2–3 seg.'
+              },
+              {
+                name: 'Press inclinado con mancuernas',
+                tag: 'Sustituto 1 • Mancuernas',
+                tip: 'Banco a 30°, controla la bajada profunda sin chocar las mancuernas arriba.'
+              },
+              {
+                name: 'Press inclinado en máquina Smith',
+                tag: 'Sustituto 2 • Smith',
+                tip: 'Baja la barra a la parte alta del pecho manteniendo codos controlados.'
+              }
+            ]
+          },
+          {
+            id: 'vie_2',
+            sets: 3,
+            reps: '12–15 reps',
+            restSec: 60,
+            isTimeBased: false,
+            options: [
+              {
+                name: 'Aperturas de pecho en máquina (Pec Deck)',
+                tag: 'Principal • Aislamiento',
+                tip: 'Codos ligeramente flexionados; junta al frente apretando el pecho 1 seg.'
+              },
+              {
+                name: 'Cruce de poleas (Cable Fly)',
+                tag: 'Sustituto 1 • Poleas',
+                tip: 'Da un paso al frente para estabilizar el torso y cruza ligeramente las manos.'
+              },
+              {
+                name: 'Aperturas con mancuernas en banco plano',
+                tag: 'Sustituto 2 • Mancuernas',
+                tip: 'Abre hasta sentir estiramiento cómodo en pectoral sin bajar más allá del hombro.'
+              }
+            ]
+          },
+          {
+            id: 'vie_3',
+            sets: 4,
+            reps: '12–15 reps',
+            restSec: 60,
+            isTimeBased: false,
+            options: [
+              {
+                name: 'Elevaciones laterales en máquina o polea',
+                tag: 'Principal • Deltoide lateral',
+                tip: 'Tensión constante para redondear el hombro sin cargar trapecio.'
+              },
+              {
+                name: 'Elevaciones laterales con mancuernas',
+                tag: 'Sustituto 1 • Mancuernas',
+                tip: 'Inclina ligeramente el torso adelante y sube sin impulso de cadera.'
+              },
+              {
+                name: 'Remo al mentón con agarre ancho (mancuernas/polea)',
+                tag: 'Sustituto 2 • Hombro',
+                tip: 'Sube los codos hacia los lados hasta altura de hombros; agarre cómodo.'
+              }
+            ]
+          },
+          {
+            id: 'vie_4',
+            sets: 3,
+            reps: '10–12 reps',
+            restSec: 75,
+            isTimeBased: false,
+            options: [
+              {
+                name: 'Fondos asistidos en máquina o extensión sobre cabeza',
+                tag: 'Principal • Tríceps',
+                tip: 'Enfoca la cabeza larga del tríceps manteniendo los codos apuntando al frente.'
+              },
+              {
+                name: 'Press francés con mancuernas en banco',
+                tag: 'Sustituto 1 • Mancuernas',
+                tip: 'Baja las mancuernas a los lados de la cabeza manteniendo los brazos fijos.'
+              },
+              {
+                name: 'Extensión de tríceps en polea con cuerda',
+                tag: 'Sustituto 2 • Polea',
+                tip: 'Control total en la subida y extensión completa abajo.'
+              }
+            ]
+          },
+          {
+            id: 'vie_5',
+            sets: 4,
+            reps: '8–10 reps',
+            restSec: 90,
+            isTimeBased: false,
+            options: [
+              {
+                name: 'Peso muerto rumano con mancuernas o Smith',
+                tag: 'Principal • Cadena posterior',
+                tip: 'Si lo haces el sábado, usa Smith o straps suaves para no cansar agarre para el domingo.'
+              },
+              {
+                name: 'Hip thrust (empuje de cadera) en Smith o máquina',
+                tag: 'Sustituto 1 • Cero agarre',
+                tip: 'Máximo estímulo en glúteo y femoral sin usar nada las manos; ideal si entrenas sábado.'
+              },
+              {
+                name: 'Hiperextensiones en banco enfocadas en glúteo/femoral',
+                tag: 'Sustituto 2 • Banco romano',
+                tip: 'Redondea ligeramente la parte alta de la espalda y empuja con glúteos al subir.'
+              }
+            ]
+          },
+          {
+            id: 'vie_6',
+            sets: 3,
+            reps: '10–12 reps',
+            restSec: 75,
+            isTimeBased: false,
+            options: [
+              {
+                name: 'Curl femoral sentado o acostado en máquina',
+                tag: 'Principal • Femoral',
+                tip: 'Frenado lento en la fase excéntrica para exprimir el femoral.'
+              },
+              {
+                name: 'Patada de glúteo en polea baja',
+                tag: 'Sustituto 1 • Polea',
+                tip: 'Con tobillera en polea baja; extiende atrás sin arquear la zona lumbar.'
+              },
+              {
+                name: 'Curl femoral deslizando talones en colchoneta',
+                tag: 'Sustituto 2 • Peso corporal',
+                tip: 'Cadera elevada en puente mientras extiendes y recoges talones controlado.'
+              }
+            ]
+          },
+          {
+            id: 'vie_7',
+            sets: 1,
+            reps: '12–15 min',
+            restSec: 60,
+            isTimeBased: true,
+            options: [
+              {
+                name: 'Remate metabólico: Intervalos en cinta, elíptica o cuerda',
+                tag: 'Principal • HIIT suave',
+                tip: 'Alterna 30 seg intenso / 60 seg suave para disparar la oxidación de grasa.'
+              },
+              {
+                name: 'Bicicleta estática intervalos (30s rápido / 60s suave)',
+                tag: 'Sustituto 1 • Piernas',
+                tip: 'Excelente si entrenas sábado y quieres mantener brazos 100% frescos para el domingo.'
+              },
+              {
+                name: 'Remo ergómetro intervalos (30s rápido / 60s suave)',
+                tag: 'Sustituto 2 • Full metabólico',
+                tip: 'Úsalo solo si entrenas viernes (48h antes del boulder del domingo).'
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'domingo',
+        shortName: 'Dom',
+        fullName: 'Domingo',
+        jsDayIndex: 0,
+        title: 'Escalada Boulder Principal',
+        intensity: 'Muro • Fin de semana',
+        intensityColor: 'purple',
+        rpeNote: 'Sesión principal de fin de semana en el muro. Hidrátate bien y disfruta los proyectos.',
+        exercises: [
+          {
+            id: 'dom_1',
+            sets: 1,
+            reps: '15–20 min',
+            restSec: 60,
+            isTimeBased: true,
+            options: [
+              {
+                name: 'Calentamiento progresivo en muro',
+                tag: 'Principal • Activación',
+                tip: 'Empieza en bloques muy fáciles escalando ida y vuelta con control.'
+              },
+              {
+                name: 'Movilidad dinámica + bloques V1–V2',
+                tag: 'Sustituto 1 • Progresivo',
+                tip: 'Enfoca apertura de cadera y rotación de hombros antes de regletas pequeñas.'
+              }
+            ]
+          },
+          {
+            id: 'dom_2',
+            sets: 1,
+            reps: '50–60 min',
+            restSec: 120,
+            isTimeBased: true,
+            options: [
+              {
+                name: 'Proyectos y bloques exigentes (V3–V5)',
+                tag: 'Principal • Fuerza máxima',
+                tip: 'Visualiza la secuencia antes de subir; descansa completo entre pegues límite.'
+              },
+              {
+                name: 'Sesión de resistencia (4x4 en bloques moderados)',
+                tag: 'Sustituto 1 • Resistencia + cardio',
+                tip: '4 bloques seguidos sin descanso x 4 rondas (3 min descanso entre rondas); quema altísima.'
+              }
+            ]
+          },
+          {
+            id: 'dom_3',
+            sets: 1,
+            reps: '10 min',
+            restSec: 60,
+            isTimeBased: true,
+            options: [
+              {
+                name: 'Descarga y estiramiento general',
+                tag: 'Principal • Recuperación',
+                tip: 'Estira antebrazos, dorsales, pecho y flexores de cadera para arrancar suave el lunes.'
+              },
+              {
+                name: 'Caminata suave y movilidad de cadera',
+                tag: 'Sustituto 1 • Activo',
+                tip: '5 min de caminata tranquila + estiramientos suaves en colchoneta.'
+              }
+            ]
+          }
+        ]
+      }
+    ];
+
+    /**
+     * ESTADO PERSISTENTE EN LOCALSTORAGE
+     * Guarda: día seleccionado, variante elegida por ejercicio, sets completados y pesos anotados.
+     */
+    const STORAGE_KEY = 'pf_boulder_tracker_v1';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          return JSON.parse(raw);
+        }
+      } catch (e) {
+        console.warn('No se pudo leer localStorage:', e);
+      }
+      return {
+        selectedDayId: getTodayDayId(),
+        selectedVariant: {}, // { exerciseId: 0 | 1 | 2 }
+        completedSets: {},   // { "lun_1_0": true, ... }
+        weights: {},         // { "lun_1": { val: "90", unit: "lb" } }
+        defaultUnit: 'lb'
+      };
+    }
+
+    function getWeightEntry(exerciseId) {
+      const entry = state.weights[exerciseId];
+      if (!entry) {
+        return { val: '', unit: state.defaultUnit || 'lb' };
+      }
+      // Compatibilidad si existía guardado en formato texto antiguo
+      if (typeof entry === 'string') {
+        const match = entry.match(/([\d.,]+)\s*(kg|lb)?/i);
+        return {
+          val: match ? match[1].replace(',', '.') : '',
+          unit: match && match[2] ? match[2].toLowerCase() : (state.defaultUnit || 'lb')
+        };
+      }
+      return {
+        val: entry.val !== undefined ? String(entry.val) : '',
+        unit: entry.unit === 'kg' ? 'kg' : 'lb'
+      };
+    }
+
+    function formatConvertedWeight(rawVal, unit) {
+      const num = parseFloat(String(rawVal).replace(',', '.'));
+      if (isNaN(num) || num <= 0) return '';
+      if (unit === 'lb') {
+        const kg = Math.round((num / 2.20462) * 10) / 10;
+        const formatted = Number.isInteger(kg) ? String(kg) : kg.toFixed(1);
+        return `(${formatted} kg)`;
+      } else {
+        const lb = Math.round((num * 2.20462) * 10) / 10;
+        const formatted = Number.isInteger(lb) ? String(lb) : lb.toFixed(1);
+        return `(${formatted} lb)`;
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('No se pudo guardar en localStorage:', e);
+      }
+    }
+
+    function getTodayDayId() {
+      const todayJs = new Date().getDay(); // 0=Dom, 1=Lun, ...
+      const found = WORKOUT_PLAN.find(d => d.jsDayIndex === todayJs);
+      return found ? found.id : 'lunes';
+    }
+
+    let state = loadState();
+    let activeSwapExerciseId = null;
+
+    /**
+     * RENDERIZADO DE LA INTERFAZ
+     */
+    function renderAll() {
+      renderDaySelector();
+      renderActiveDay();
+    }
+
+    function renderDaySelector() {
+      const nav = document.getElementById('daySelector');
+      const todayId = getTodayDayId();
+
+      nav.innerHTML = WORKOUT_PLAN.map(day => {
+        const isSelected = day.id === state.selectedDayId;
+        const isToday = day.id === todayId;
+        const { completed, total } = getDayProgress(day);
+        const isAllDone = total > 0 && completed === total;
+
+        return `
+          <button
+            onclick="selectDay('${day.id}')"
+            class="ios-tap relative shrink-0 px-3.5 py-2 rounded-2xl border text-left transition-all ${
+              isSelected
+                ? 'bg-purple-600 border-purple-400/50 text-white shadow-lg shadow-purple-950/60'
+                : 'bg-zinc-900/90 border-zinc-800 text-zinc-300 hover:bg-zinc-800/80'
+            }"
+          >
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-extrabold tracking-tight">${day.shortName}</span>
+              ${isToday ? `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-white' : 'bg-emerald-400'}"></span>` : ''}
+              ${isAllDone ? `<span class="text-[11px] leading-none">✓</span>` : ''}
+            </div>
+            <div class="text-[10px] font-medium mt-0.5 ${isSelected ? 'text-purple-100' : 'text-zinc-500'}">
+              ${completed}/${total} sets
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function getDayProgress(day) {
+      let total = 0;
+      let completed = 0;
+      day.exercises.forEach(ex => {
+        for (let s = 0; s < ex.sets; s++) {
+          total++;
+          if (state.completedSets[`${ex.id}_${s}`]) {
+            completed++;
+          }
+        }
+      });
+      return { completed, total };
+    }
+
+    function getIntensityBadgeClasses(color) {
+      const map = {
+        emerald: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+        rose: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+        amber: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+        purple: 'bg-purple-500/15 text-purple-300 border-purple-500/30'
+      };
+      return map[color] || map.purple;
+    }
+
+    function renderActiveDay() {
+      const day = WORKOUT_PLAN.find(d => d.id === state.selectedDayId) || WORKOUT_PLAN[0];
+      const todayBadge = document.getElementById('todayBadge');
+      if (day.id === getTodayDayId()) {
+        todayBadge.classList.remove('hidden');
+      } else {
+        todayBadge.classList.add('hidden');
+      }
+
+      const { completed, total } = getDayProgress(day);
+      const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+      // Renderizar cabecera del día
+      const headerCard = document.getElementById('dayHeaderCard');
+      headerCard.innerHTML = `
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">${day.fullName}</span>
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${getIntensityBadgeClasses(day.intensityColor)}">
+                ${day.intensity}
+              </span>
+            </div>
+            <h2 class="text-lg font-extrabold text-white mt-1 leading-snug">
+              ${day.title}
+            </h2>
+          </div>
+          <div class="text-right shrink-0">
+            <span class="text-lg font-extrabold tabular-nums text-white">${pct}%</span>
+            <p class="text-[11px] text-zinc-400">${completed} de ${total}</p>
+          </div>
+        </div>
+
+        <p class="text-xs text-zinc-300/90 mt-2.5 leading-relaxed bg-zinc-950/70 p-2.5 rounded-xl border border-zinc-800/70">
+          ${day.rpeNote}
+        </p>
+
+        <!-- Barra de progreso -->
+        <div class="w-full h-2 bg-zinc-800 rounded-full overflow-hidden mt-3">
+          <div
+            class="h-full rounded-full transition-all duration-300 ${pct === 100 ? 'bg-emerald-400' : 'bg-purple-500'}"
+            style="width: ${pct}%"
+          ></div>
+        </div>
+      `;
+
+      // Renderizar lista de ejercicios
+      const exerciseList = document.getElementById('exerciseList');
+      exerciseList.innerHTML = day.exercises.map((ex, idx) => {
+        const variantIdx = state.selectedVariant[ex.id] || 0;
+        const activeOption = ex.options[variantIdx] || ex.options[0];
+        const weightEntry = getWeightEntry(ex.id);
+        const convertedText = formatConvertedWeight(weightEntry.val, weightEntry.unit);
+        const hasSubstitutes = ex.options.length > 1;
+
+        // Verificar si todas las series de este ejercicio están completadas
+        let exDoneCount = 0;
+        for (let s = 0; s < ex.sets; s++) {
+          if (state.completedSets[`${ex.id}_${s}`]) exDoneCount++;
+        }
+        const isExerciseComplete = exDoneCount === ex.sets;
+
+        return `
+          <article class="rounded-2xl border transition-all p-4 ${
+            isExerciseComplete
+              ? 'bg-zinc-900/60 border-emerald-500/40'
+              : 'bg-zinc-900 border-zinc-800/90'
+          }">
+            <!-- Fila superior: número, etiqueta y botón de sustituir -->
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="w-6 h-6 rounded-lg bg-zinc-800 text-zinc-300 text-xs font-extrabold flex items-center justify-center">
+                  ${idx + 1}
+                </span>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md ${
+                  variantIdx > 0
+                    ? 'bg-sky-500/15 text-sky-300 border border-sky-500/30'
+                    : 'bg-zinc-800 text-zinc-400'
+                }">
+                  ${activeOption.tag}
+                </span>
+              </div>
+
+              ${hasSubstitutes ? `
+                <button
+                  onclick="openSwapModal('${ex.id}')"
+                  class="ios-tap inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700/80 text-[11px] font-bold text-purple-300 shrink-0"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+                  </svg>
+                  <span>Sustitutos</span>
+                </button>
+              ` : ''}
+            </div>
+
+            <!-- Nombre del ejercicio -->
+            <h3 class="text-base font-extrabold text-white mt-2.5 leading-snug ${isExerciseComplete ? 'line-through text-zinc-400' : ''}">
+              ${activeOption.name}
+            </h3>
+
+            <!-- Meta principal: Series x Reps y Descanso sugerido -->
+            <div class="flex items-center gap-2 mt-2 flex-wrap">
+              <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-purple-500/15 border border-purple-500/25 text-xs font-extrabold text-purple-200">
+                ${ex.sets} ${ex.sets === 1 ? 'bloque' : 'series'} × ${ex.reps}
+              </span>
+              <button
+                onclick="startTimer(${ex.restSec})"
+                class="ios-tap inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-zinc-800/90 text-xs font-semibold text-zinc-300 hover:text-white"
+                title="Iniciar descanso recomendado"
+              >
+                <svg class="w-3.5 h-3.5 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span>Descanso ${ex.restSec}s</span>
+              </button>
+            </div>
+
+            <!-- Tip técnico breve -->
+            <p class="text-xs text-zinc-400 mt-2 leading-relaxed">
+              ${activeOption.tip}
+            </p>
+
+            <!-- Input numérico de peso con selector lb/kg y conversor en vivo entre paréntesis -->
+            ${!ex.isTimeBased ? `
+              <div class="mt-3 p-2.5 rounded-xl bg-zinc-950/90 border border-zinc-800/90 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0 flex-1">
+                  <label for="weight_${ex.id}" class="text-[11px] font-bold uppercase tracking-wider text-zinc-400 shrink-0">
+                    Peso
+                  </label>
+                  <input
+                    id="weight_${ex.id}"
+                    type="text"
+                    inputmode="decimal"
+                    placeholder="0"
+                    value="${escapeHtml(weightEntry.val)}"
+                    oninput="handleWeightInput('${ex.id}', this.value)"
+                    onchange="persistWeightToast()"
+                    class="w-20 bg-zinc-900 border border-zinc-700/80 focus:border-purple-500 focus:outline-none rounded-lg px-2.5 py-1.5 text-sm font-extrabold tabular-nums text-white text-center placeholder-zinc-600"
+                  />
+                  <span
+                    id="conv_${ex.id}"
+                    class="text-xs font-bold text-sky-300 tabular-nums truncate ${convertedText ? '' : 'hidden'}"
+                  >
+                    ${convertedText}
+                  </span>
+                </div>
+
+                <!-- Selector segmentado lb / kg -->
+                <div class="inline-flex p-0.5 rounded-lg bg-zinc-900 border border-zinc-800 shrink-0" role="group" aria-label="Unidad de peso">
+                  <button
+                    type="button"
+                    onclick="setWeightUnit('${ex.id}', 'lb')"
+                    class="ios-tap px-2.5 py-1 rounded-md text-xs font-extrabold transition-colors ${
+                      weightEntry.unit === 'lb'
+                        ? 'bg-purple-600 text-white shadow-sm'
+                        : 'text-zinc-400 hover:text-zinc-200'
+                    }"
+                  >
+                    lb
+                  </button>
+                  <button
+                    type="button"
+                    onclick="setWeightUnit('${ex.id}', 'kg')"
+                    class="ios-tap px-2.5 py-1 rounded-md text-xs font-extrabold transition-colors ${
+                      weightEntry.unit === 'kg'
+                        ? 'bg-purple-600 text-white shadow-sm'
+                        : 'text-zinc-400 hover:text-zinc-200'
+                    }"
+                  >
+                    kg
+                  </button>
+                </div>
+              </div>
+            ` : ''}
+
+            <!-- Checkboxes táctiles por serie -->
+            <div class="grid ${ex.sets === 1 ? 'grid-cols-1' : 'grid-cols-2'} gap-2 mt-3">
+              ${Array.from({ length: ex.sets }).map((_, sIdx) => {
+                const isChecked = !!state.completedSets[`${ex.id}_${sIdx}`];
+                const label = ex.sets === 1 ? `Completar (${ex.reps})` : `Serie ${sIdx + 1} • ${ex.reps}`;
+                return `
+                  <button
+                    onclick="toggleSet('${ex.id}', ${sIdx}, ${ex.restSec})"
+                    class="ios-tap flex items-center justify-between px-3 py-2.5 rounded-xl border text-xs font-bold transition-all ${
+                      isChecked
+                        ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-200'
+                        : 'bg-zinc-950/80 border-zinc-800 text-zinc-300 hover:border-zinc-700'
+                    }"
+                  >
+                    <span class="truncate pr-1">${label}</span>
+                    <span class="w-5 h-5 rounded-md flex items-center justify-center shrink-0 ${
+                      isChecked ? 'bg-emerald-500 text-zinc-950' : 'bg-zinc-800 border border-zinc-700'
+                    }">
+                      ${isChecked ? `
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                      ` : ''}
+                    </span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    /**
+     * ACCIONES DEL USUARIO
+     */
+    function selectDay(dayId) {
+      state.selectedDayId = dayId;
+      saveState();
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleSet(exerciseId, setIndex, recommendedRestSec) {
+      const key = `${exerciseId}_${setIndex}`;
+      const newValue = !state.completedSets[key];
+      if (newValue) {
+        state.completedSets[key] = true;
+        // Arrancar automáticamente el temporizador con el descanso recomendado al completar una serie
+        startTimer(recommendedRestSec || 75);
+      } else {
+        delete state.completedSets[key];
+      }
+      saveState();
+      renderAll();
+    }
+
+    function handleWeightInput(exerciseId, rawValue) {
+      // Permitir números y punto/coma decimal
+      const sanitized = rawValue.replace(/[^0-9.,]/g, '');
+      const current = getWeightEntry(exerciseId);
+      state.weights[exerciseId] = {
+        val: sanitized,
+        unit: current.unit
+      };
+      saveState();
+
+      const convEl = document.getElementById(`conv_${exerciseId}`);
+      if (convEl) {
+        const converted = formatConvertedWeight(sanitized, current.unit);
+        if (converted) {
+          convEl.textContent = converted;
+          convEl.classList.remove('hidden');
+        } else {
+          convEl.textContent = '';
+          convEl.classList.add('hidden');
+        }
+      }
+    }
+
+    function setWeightUnit(exerciseId, newUnit) {
+      const current = getWeightEntry(exerciseId);
+      state.weights[exerciseId] = {
+        val: current.val,
+        unit: newUnit
+      };
+      state.defaultUnit = newUnit;
+      saveState();
+      renderActiveDay();
+    }
+
+    function persistWeightToast() {
+      showToast('Peso y unidad guardados');
+    }
+
+    /**
+     * MODAL DE EJERCICIOS SUSTITUTOS
+     */
+    function openSwapModal(exerciseId) {
+      activeSwapExerciseId = exerciseId;
+      const day = WORKOUT_PLAN.find(d => d.id === state.selectedDayId);
+      const ex = day ? day.exercises.find(e => e.id === exerciseId) : null;
+      if (!ex) return;
+
+      const currentIdx = state.selectedVariant[exerciseId] || 0;
+      document.getElementById('swapModalTitle').textContent = `Opciones (${ex.sets} × ${ex.reps})`;
+
+      const list = document.getElementById('swapOptionsList');
+      list.innerHTML = ex.options.map((opt, idx) => {
+        const isCurrent = idx === currentIdx;
+        return `
+          <button
+            onclick="chooseVariant('${exerciseId}', ${idx})"
+            class="ios-tap w-full text-left p-3.5 rounded-2xl border transition-all ${
+              isCurrent
+                ? 'bg-purple-600/20 border-purple-500 text-white'
+                : 'bg-zinc-950/80 border-zinc-800 text-zinc-200 hover:border-zinc-700'
+            }"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider ${isCurrent ? 'text-purple-300' : 'text-zinc-400'}">
+                ${opt.tag}
+              </span>
+              ${isCurrent ? `<span class="text-[11px] font-bold text-purple-300">Activo ✓</span>` : ''}
+            </div>
+            <p class="text-sm font-extrabold text-white mt-1">${opt.name}</p>
+            <p class="text-xs text-zinc-400 mt-1 leading-relaxed">${opt.tip}</p>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('swapModal').classList.remove('hidden');
+    }
+
+    function closeSwapModal() {
+      document.getElementById('swapModal').classList.add('hidden');
+      activeSwapExerciseId = null;
+    }
+
+    function chooseVariant(exerciseId, variantIndex) {
+      state.selectedVariant[exerciseId] = variantIndex;
+      saveState();
+      closeSwapModal();
+      renderActiveDay();
+      showToast('Ejercicio actualizado');
+    }
+
+    /**
+     * MODALES DE INSTALACIÓN Y REINICIO
+     */
+    function openInstallModal() {
+      document.getElementById('installModal').classList.remove('hidden');
+    }
+
+    function closeInstallModal() {
+      document.getElementById('installModal').classList.add('hidden');
+    }
+
+    function openResetModal() {
+      document.getElementById('resetModal').classList.remove('hidden');
+    }
+
+    function closeResetModal() {
+      document.getElementById('resetModal').classList.add('hidden');
+    }
+
+    function resetCurrentDayChecks() {
+      const day = WORKOUT_PLAN.find(d => d.id === state.selectedDayId);
+      if (day) {
+        day.exercises.forEach(ex => {
+          for (let s = 0; s < ex.sets; s++) {
+            delete state.completedSets[`${ex.id}_${s}`];
+          }
+        });
+      }
+      saveState();
+      closeResetModal();
+      renderAll();
+      showToast(`Series de ${day.fullName} reiniciadas`);
+    }
+
+    function resetAllWeekChecks() {
+      state.completedSets = {};
+      saveState();
+      closeResetModal();
+      renderAll();
+      showToast('Toda la semana reiniciada');
+    }
+
+    /**
+     * TEMPORIZADOR DE DESCANSO CON ALERTA SONORA (TONE.JS)
+     */
+    let timerSecondsLeft = 90;
+    let timerInterval = null;
+    let isTimerRunning = false;
+
+    function updateTimerUI() {
+      const mins = Math.floor(timerSecondsLeft / 60);
+      const secs = timerSecondsLeft % 60;
+      const display = document.getElementById('timerDisplay');
+      const indicator = document.getElementById('timerIndicator');
+      const toggleBtn = document.getElementById('timerToggleBtn');
+
+      display.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+      if (isTimerRunning) {
+        indicator.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse';
+        toggleBtn.textContent = 'Pausar';
+        toggleBtn.className = 'ios-tap px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-white border border-zinc-700';
+      } else {
+        indicator.className = 'w-2.5 h-2.5 rounded-full bg-zinc-600';
+        toggleBtn.textContent = 'Iniciar';
+        toggleBtn.className = 'ios-tap px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-xs font-bold text-white shadow-md shadow-purple-950/50';
+      }
+    }
+
+    function startTimer(seconds) {
+      clearInterval(timerInterval);
+      timerSecondsLeft = seconds;
+      isTimerRunning = true;
+      updateTimerUI();
+
+      timerInterval = setInterval(() => {
+        if (timerSecondsLeft > 0) {
+          timerSecondsLeft--;
+          updateTimerUI();
+        } else {
+          clearInterval(timerInterval);
+          isTimerRunning = false;
+          updateTimerUI();
+          playFinishChime();
+          showToast('¡Descanso terminado! Siguiente serie');
+        }
+      }, 1000);
+    }
+
+    function toggleTimer() {
+      if (isTimerRunning) {
+        clearInterval(timerInterval);
+        isTimerRunning = false;
+        updateTimerUI();
+      } else {
+        if (timerSecondsLeft <= 0) timerSecondsLeft = 90;
+        startTimer(timerSecondsLeft);
+      }
+    }
+
+    function addTimerSeconds(extra) {
+      timerSecondsLeft += extra;
+      updateTimerUI();
+    }
+
+    function playFinishChime() {
+      try {
+        if (typeof Tone !== 'undefined') {
+          Tone.start();
+          const synth = new Tone.Synth({
+            oscillator: { type: 'sine' },
+            envelope: { attack: 0.01, decay: 0.2, sustain: 0.1, release: 0.4 }
+          }).toDestination();
+          const now = Tone.now();
+          synth.triggerAttackRelease('C5', '16n', now);
+          synth.triggerAttackRelease('G5', '8n', now + 0.15);
+        }
+      } catch (e) {
+        console.warn('Audio no disponible:', e);
+      }
+    }
+
+    /**
+     * UTILIDADES
+     */
+    let toastTimeout = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toastMsg');
+      toastMsg.textContent = message;
+      toast.classList.remove('opacity-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    // Inicialización al cargar
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+      updateTimerUI();
+      ensureAppIconFallback();
+    });
+
+    /**
+     * Si icon.png aún no está subido en el repositorio, genera dinámicamente un ícono
+     * de brazo flexionado sobre fondo negro para que iOS siempre tenga un ícono listo.
+     */
+    function ensureAppIconFallback() {
+      const img = new Image();
+      img.src = 'icon.png';
+      img.onerror = () => {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = 512;
+          canvas.height = 512;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return;
+
+          // Fondo negro sólido (iOS redondea las esquinas automáticamente)
+          ctx.fillStyle = '#09090b';
+          ctx.fillRect(0, 0, 512, 512);
+
+          // Ilustración vectorial del brazo flexionado color piel
+          ctx.save();
+          ctx.translate(45, 50);
+          ctx.scale(1.65, 1.65);
+
+          // Hombro y tríceps
+          ctx.fillStyle = '#c98a6b';
+          ctx.beginPath();
+          ctx.moveTo(215, 130);
+          ctx.quadraticCurveTo(185, 108, 155, 135);
+          ctx.quadraticCurveTo(175, 165, 210, 215);
+          ctx.lineTo(222, 175);
+          ctx.closePath();
+          ctx.fill();
+
+          // Bíceps y brazo principal
+          const skinGrad = ctx.createLinearGradient(70, 50, 200, 190);
+          skinGrad.addColorStop(0, '#f3bfa3');
+          skinGrad.addColorStop(0.55, '#dfa080');
+          skinGrad.addColorStop(1, '#b67557');
+          ctx.fillStyle = skinGrad;
+
+          ctx.beginPath();
+          ctx.moveTo(155, 138);
+          ctx.quadraticCurveTo(130, 118, 105, 145); // Pico del bíceps
+          ctx.lineTo(118, 92); // Antebrazo interno
+          ctx.quadraticCurveTo(135, 96, 152, 86); // Puño abajo
+          ctx.quadraticCurveTo(164, 72, 152, 56); // Nudillos
+          ctx.quadraticCurveTo(142, 42, 122, 50); // Parte superior puño
+          ctx.lineTo(95, 65); // Muñeca superior
+          ctx.quadraticCurveTo(72, 118, 66, 165); // Antebrazo exterior
+          ctx.quadraticCurveTo(64, 195, 92, 202); // Codo
+          ctx.quadraticCurveTo(148, 212, 192, 188); // Parte inferior brazo
+          ctx.closePath();
+          ctx.fill();
+
+          // Brillo en bíceps y antebrazo
+          ctx.fillStyle = 'rgba(255, 232, 218, 0.45)';
+          ctx.beginPath();
+          ctx.ellipse(132, 145, 16, 9, -0.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Línea de definición muscular
+          ctx.strokeStyle = '#8c5238';
+          ctx.lineWidth = 3.5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(108, 158);
+          ctx.quadraticCurveTo(134, 172, 162, 160);
+          ctx.stroke();
+
+          ctx.restore();
+
+          const dataUrl = canvas.toDataURL('image/png');
+          const appleLink = document.getElementById('appleTouchIcon');
+          const favLink = document.getElementById('faviconIcon');
+          if (appleLink) appleLink.href = dataUrl;
+          if (favLink) favLink.href = dataUrl;
+        } catch (err) {
+          console.warn('No se pudo generar fallback de ícono:', err);
+        }
+      };
+    }
+  </script>
+</body>
+</html>
